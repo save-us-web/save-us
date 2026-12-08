@@ -1,0 +1,188 @@
+{% extends "base.html" %}
+{% block title %}Catat Pengeluaran — SAVE-US{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <span class="page-date">Pencatatan Cepat &amp; OCR Struk</span>
+        <h1 class="page-title">Catat Pengeluaran</h1>
+    </div>
+</div>
+
+<div class="card">
+    <div class="tabs">
+        <button type="button" class="tab-btn {% if active_tab != 'scan' %}active{% endif %}" onclick="switchTab('manual')" id="btn-manual">✏️ Input Manual</button>
+        <button type="button" class="tab-btn {% if active_tab == 'scan' %}active{% endif %}" onclick="switchTab('scan')" id="btn-scan">📷 Scan Struk (OCR)</button>
+    </div>
+
+    <!-- Form Input Manual -->
+    <form action="{{ url_for('catat') }}" method="POST" id="form-manual" style="display: {% if active_tab == 'scan' %}none{% else %}block{% endif %};">
+        <input type="hidden" name="sumber_input" value="manual">
+        <div class="form-grid">
+            <div class="form-group">
+                <label>Nominal (Rp)</label>
+                <input type="number" name="nominal" min="1" max="10000000" placeholder="Contoh: 15000" required>
+            </div>
+            <div class="form-group">
+                <label>Kategori</label>
+                <select name="id_kategori" required>
+                    {% for k in kategori_list %}
+                    <option value="{{ k.id_kategori }}">{{ k.nama_kategori }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="form-group">
+                <label>Sumber Pembayaran</label>
+                <select name="metode" required>
+                    <option value="tunai">Uang Cash (Tunai)</option>
+                    <option value="e-wallet">E-Wallet</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label>Tanggal</label>
+                <input type="date" name="tanggal" value="{{ hari_ini }}" max="{{ hari_ini }}" required>
+            </div>
+            <div class="form-group">
+                <label>Nama Toko / Kantin (Opsional)</label>
+                <input type="text" name="nama_toko" maxlength="100" placeholder="Contoh: Kantin Bu Rahma">
+            </div>
+            <div class="form-group">
+                <label>Catatan (Opsional)</label>
+                <input type="text" name="catatan" maxlength="255" placeholder="Contoh: Nasi campur + es teh">
+            </div>
+        </div>
+        <button type="submit" class="btn-primary" style="margin-top: 10px;">Simpan &amp; Update Limit Harian</button>
+    </form>
+
+    <!-- Form Scan Struk (OCR Otomatis + Edit Manual) -->
+    <form action="{{ url_for('catat') }}" method="POST" enctype="multipart/form-data" id="form-scan" style="display: {% if active_tab == 'scan' %}block{% else %}none{% endif %};">
+        <input type="hidden" name="sumber_input" value="scan_struk">
+
+        <div class="scan-box">
+            <div class="scan-box-header">
+                <div>
+                    <strong>📸 Unggah atau Foto Struk Belanja</strong>
+                    <p style="font-size: 12px; color: var(--muted); margin-top: 2px;">Sistem akan otomatis membaca nama toko, total nominal, dan rincian teks pada struk. Anda tetap bisa mengedit hasilnya secara manual sebelum menyimpan.</p>
+                </div>
+                <button type="button" class="btn-scan" onclick="prosesScanStruk()">🔍 Baca Struk Otomatis</button>
+            </div>
+            <input type="file" id="foto_struk" name="foto_struk" accept=".jpg,.jpeg,.png" capture="environment" onchange="prosesScanStruk()" required>
+            <div id="scan-status" class="scan-status">Belum ada foto struk dipilih.</div>
+        </div>
+
+        <div class="form-grid">
+            <div class="form-group">
+                <label>Nama Toko (Otomatis / Dapat Diedit Manual)</label>
+                <input type="text" id="scan_nama_toko" name="nama_toko" maxlength="100" placeholder="Contoh: Fotokopi Kampus" required>
+            </div>
+            <div class="form-group">
+                <label>Nominal Total (Rp) (Otomatis / Dapat Diedit Manual)</label>
+                <input type="number" id="scan_nominal" name="nominal" min="1" max="10000000" placeholder="Contoh: 10000" required>
+            </div>
+            <div class="form-group">
+                <label>Kategori</label>
+                <select name="id_kategori" required>
+                    {% for k in kategori_list %}
+                    <option value="{{ k.id_kategori }}">{{ k.nama_kategori }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="form-group">
+                <label>Sumber Pembayaran</label>
+                <select name="metode" required>
+                    <option value="e-wallet">E-Wallet</option>
+                    <option value="tunai">Uang Cash (Tunai)</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label>Tanggal</label>
+                <input type="date" id="scan_tanggal" name="tanggal" value="{{ hari_ini }}" max="{{ hari_ini }}" required>
+            </div>
+            <div class="form-group">
+                <label>Catatan Tambahan (Opsional)</label>
+                <input type="text" id="scan_catatan" name="catatan" maxlength="255" placeholder="Keterangan singkat transaksi">
+            </div>
+        </div>
+
+        <div class="form-group">
+            <label>Hasil Teks Lengkap Struk (OCR — Dapat Diedit Manual)</label>
+            <textarea id="scan_teks_ocr" name="teks_ocr" rows="4" placeholder="Teks hasil pembacaan struk akan muncul di sini..."></textarea>
+        </div>
+
+        <button type="submit" class="btn-primary" style="margin-top: 10px;">Simpan Hasil Scan &amp; Update Limit Harian</button>
+    </form>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+<script>
+function switchTab(tab) {
+    document.getElementById('form-manual').style.display = tab === 'manual' ? 'block' : 'none';
+    document.getElementById('form-scan').style.display = tab === 'scan' ? 'block' : 'none';
+    document.getElementById('btn-manual').classList.toggle('active', tab === 'manual');
+    document.getElementById('btn-scan').classList.toggle('active', tab === 'scan');
+}
+
+async function prosesScanStruk() {
+    const fileInput = document.getElementById('foto_struk');
+    const statusEl = document.getElementById('scan-status');
+
+    if (!fileInput.files || fileInput.files.length === 0) {
+        statusEl.textContent = "Silakan pilih gambar struk terlebih dahulu.";
+        return;
+    }
+
+    const file = fileInput.files[0];
+    statusEl.className = "scan-status loading";
+    statusEl.textContent = "⏳ Sedang memindai & membaca tulisan pada struk... mohon tunggu sebentar.";
+
+    try {
+        const { data: { text } } = await Tesseract.recognize(file, 'ind+eng');
+        const cleanedText = text.trim();
+
+        // Tampilkan seluruh teks hasil scan agar bisa dicek/diedit manual
+        document.getElementById('scan_teks_ocr').value = cleanedText;
+
+        // Ambil baris pertama yang valid sebagai nama toko
+        const lines = cleanedText.split('\n')
+            .map(line => line.trim())
+            .filter(line => line.length >= 3 && !/^[0-9\W]+$/.test(line));
+        if (lines.length > 0) {
+            document.getElementById('scan_nama_toko').value = lines[0].substring(0, 100);
+        }
+
+        // Cari nominal total (prioritas baris yang mengandung kata TOTAL, jika tidak ambil angka ribuan terbesar)
+        let detectedNominal = 0;
+        const allLines = cleanedText.split('\n');
+        for (const line of allLines) {
+            if (/total|jumlah|bayar|tagihan/i.test(line)) {
+                const nums = line.match(/\d{1,3}(?:[.,]\d{3})+/g);
+                if (nums) {
+                    const parsed = nums.map(n => parseInt(n.replace(/[.,]/g, ''), 10));
+                    const maxLine = Math.max(...parsed);
+                    if (maxLine > detectedNominal) detectedNominal = maxLine;
+                }
+            }
+        }
+
+        if (detectedNominal === 0) {
+            const allNums = cleanedText.match(/\d{1,3}(?:[.,]\d{3})+/g);
+            if (allNums) {
+                const parsedAll = allNums.map(n => parseInt(n.replace(/[.,]/g, ''), 10));
+                detectedNominal = Math.max(...parsedAll);
+            }
+        }
+
+        if (detectedNominal > 0) {
+            document.getElementById('scan_nominal').value = detectedNominal;
+        }
+
+        statusEl.className = "scan-status done";
+        statusEl.textContent = "✅ Struk berhasil dibaca! Silakan periksa & edit data di bawah jika perlu sebelum menyimpan.";
+    } catch (err) {
+        console.error(err);
+        statusEl.className = "scan-status error";
+        statusEl.textContent = "❌ Gagal membaca teks otomatis. Silakan isi kolom secara manual.";
+    }
+}
+</script>
+{% endblock %}

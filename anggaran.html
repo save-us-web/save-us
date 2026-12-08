@@ -1,0 +1,117 @@
+{% extends "base.html" %}
+{% block title %}Kontrol Anggaran — SAVE-US{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <span class="page-date">Limit Harian Anti-Defisit</span>
+        <h1 class="page-title">Kontrol Anggaran</h1>
+    </div>
+</div>
+
+<!-- Kartu Rumus Limit Harian Otomatis (sesuai Prototype halaman 4) -->
+<div class="hero-card">
+    <div style="font-size: 12px; letter-spacing: 1px; opacity: 0.85; margin-bottom: 14px; text-align: center;">LIMIT HARIAN OTOMATIS</div>
+    <div class="formula-row">
+        <div class="formula-item">
+            <span>Sisa Anggaran Efektif</span>
+            <strong>Rp {{ "{:,.0f}".format(sisa_anggaran).replace(',', '.') }}</strong>
+        </div>
+        <div style="font-size: 24px; font-weight: 700;">÷</div>
+        <div class="formula-item">
+            <span>Sisa Hari</span>
+            <strong>{{ sisa_hari }} Hari</strong>
+        </div>
+        <div style="font-size: 24px; font-weight: 700;">=</div>
+        <div class="formula-item formula-result">
+            <span>Limit Harian</span>
+            <strong>Rp {{ "{:,.0f}".format(limit_harian).replace(',', '.') }}</strong>
+        </div>
+    </div>
+    <p style="text-align: center; font-size: 12px; opacity: 0.85; margin-top: 14px;">Sisa Anggaran ÷ Sisa Hari = Limit Harian Otomatis</p>
+</div>
+
+<!-- 3 Ringkasan Kartu Anggaran -->
+<div class="grid-3">
+    <div class="stat-box">
+        <span>Anggaran Bulan Ini</span>
+        <strong>Rp {{ "{:,.0f}".format(total_anggaran).replace(',', '.') }}</strong>
+    </div>
+    <div class="stat-box">
+        <span>Total Terpakai (Tetap + Harian)</span>
+        <strong>Rp {{ "{:,.0f}".format(total_terpakai_semua).replace(',', '.') }}</strong>
+    </div>
+    <div class="stat-box">
+        <span>Sisa Anggaran</span>
+        <strong style="color: var(--primary);">Rp {{ "{:,.0f}".format(sisa_anggaran).replace(',', '.') }}</strong>
+    </div>
+</div>
+
+<div class="grid-2">
+    <!-- Form Atur Anggaran Bulanan -->
+    <div class="card">
+        <h2 class="section-title">Atur Anggaran Bulanan</h2>
+        <form action="{{ url_for('atur_anggaran') }}" method="POST">
+            <div class="form-group">
+                <label>Total Uang Saku Bulanan (Rp)</label>
+                <input type="number" name="total_anggaran" min="1" value="{{ total_anggaran|int if total_anggaran else '' }}" placeholder="1500000" required>
+            </div>
+            <div class="form-group">
+                <label>Pengeluaran Tetap / Kos (Rp)</label>
+                <input type="number" name="pengeluaran_tetap" min="0" value="{{ pengeluaran_tetap|int }}" placeholder="500000" required>
+            </div>
+            <button type="submit" class="btn-primary">Simpan Anggaran Bulanan</button>
+        </form>
+    </div>
+
+    <!-- Form Atur Batas per Kategori -->
+    <div class="card">
+        <h2 class="section-title">Atur Batas Anggaran per Kategori</h2>
+        <form action="{{ url_for('atur_anggaran_kategori') }}" method="POST">
+            <div class="form-group">
+                <label>Pilih Kategori</label>
+                <select name="id_kategori" required>
+                    {% for k in kategori_list %}
+                    <option value="{{ k.id_kategori }}">{{ k.nama_kategori }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="form-group">
+                <label>Batas Nominal Bulanan (Rp)</label>
+                <input type="number" name="batas_nominal" min="1" placeholder="500000" required>
+            </div>
+            <button type="submit" class="btn-primary">Simpan Batas Kategori</button>
+        </form>
+    </div>
+</div>
+
+<!-- Progress Anggaran per Kategori -->
+<div class="card">
+    <h2 class="section-title">Anggaran per Kategori</h2>
+    {% if progress_kategori %}
+        {% for pk in progress_kategori %}
+        <div class="cat-progress-item">
+            <div class="cat-progress-head">
+                <div>
+                    <strong>{{ pk.nama_kategori }}</strong>
+                    <span style="font-size: 12px; color: var(--muted); margin-left: 8px;">
+                        Rp {{ "{:,.0f}".format(pk.terpakai).replace(',', '.') }} / Rp {{ "{:,.0f}".format(pk.batas_nominal).replace(',', '.') }}
+                    </span>
+                </div>
+                <div style="display: flex; align-items: center; gap: 10px;">
+                    <strong style="color: {% if pk.persentase >= 100 %}#e03131{% elif pk.persentase >= 80 %}#d97706{% else %}var(--primary){% endif %};">{{ pk.persentase }}%</strong>
+                    <form action="{{ url_for('hapus_anggaran_kategori', id_ak=pk.id_anggaran_kategori) }}" method="POST" onsubmit="return confirm('Hapus batas kategori ini?');">
+                        <button type="submit" class="btn-danger">Hapus</button>
+                    </form>
+                </div>
+            </div>
+            <div class="progress-track">
+                <div class="progress-fill {% if pk.persentase >= 100 %}over{% elif pk.persentase >= 80 %}warn{% endif %}" style="width: {{ [pk.persentase, 100]|min }}%;"></div>
+            </div>
+        </div>
+        {% endfor %}
+    {% else %}
+        <p style="text-align: center; color: var(--muted); padding: 20px 0;">Belum ada batas kategori diatur. Tambahkan melalui form di atas.</p>
+    {% endif %}
+</div>
+{% endblock %}

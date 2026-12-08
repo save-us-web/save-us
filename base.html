@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}SAVE-US — Manajemen Keuangan Mahasiswa{% endblock %}</title>
+    <link rel="icon" type="image/png" href="{{ url_for('static', filename='img/logo.png') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+    <div class="app-layout">
+        <aside class="sidebar">
+            <a href="{{ url_for('beranda') }}" class="brand">
+                <img src="{{ url_for('static', filename='img/logo.png') }}" alt="Logo SAVE-AS" class="brand-logo">
+                <div>
+                    <span class="brand-title">save-us</span>
+                    <span class="brand-sub">finance tracker</span>
+                </div>
+            </a>
+
+            <div class="sidebar-user">
+                <div class="avatar">{{ user_nama[0]|upper if user_nama else 'V' }}</div>
+                <div class="sidebar-user-info">
+                    <span class="user-name">{{ user_nama }}</span>
+                    <span class="user-role">Mahasiswa</span>
+                </div>
+            </div>
+
+            <nav class="nav-links">
+                <a href="{{ url_for('beranda') }}" class="nav-link {% if active_page == 'beranda' %}active{% endif %}">
+                    <span class="nav-icon">📊</span>
+                    <span>Beranda</span>
+                </a>
+                <a href="{{ url_for('catat') }}" class="nav-link {% if active_page == 'catat' %}active{% endif %}">
+                    <span class="nav-icon">🧾</span>
+                    <span>Catat &amp; Scan</span>
+                </a>
+                <a href="{{ url_for('anggaran') }}" class="nav-link {% if active_page == 'anggaran' %}active{% endif %}">
+                    <span class="nav-icon">💰</span>
+                    <span>Kontrol Anggaran</span>
+                </a>
+                <a href="{{ url_for('laporan') }}" class="nav-link {% if active_page == 'laporan' %}active{% endif %}">
+                    <span class="nav-icon">📈</span>
+                    <span>Laporan Keuangan</span>
+                </a>
+            </nav>
+
+            <div class="sidebar-footer">
+                <a href="{{ url_for('logout') }}" class="btn-logout">🚪 Keluar</a>
+            </div>
+        </aside>
+
+        <main class="main-content">
+            <div class="container">
+                {% with messages = get_flashed_messages(with_categories=true) %}
+                  {% if messages %}
+                    {% for category, message in messages %}
+                      <div class="alert {{ category }}">{{ message }}</div>
+                    {% endfor %}
+                  {% endif %}
+                {% endwith %}
+
+                {% block content %}{% endblock %}
+            </div>
+        </main>
+    </div>
+</body>
+</html>

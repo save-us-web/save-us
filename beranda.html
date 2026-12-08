@@ -1,0 +1,103 @@
+{% extends "base.html" %}
+{% block title %}Beranda — SAVE-US{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <span class="page-date">{{ tanggal_teks }}</span>
+        <h1 class="page-title">Halo, {{ user_nama }}! 👋</h1>
+    </div>
+</div>
+
+<!-- Kartu Utama Batas Belanja Hari Ini -->
+<div class="hero-card">
+    <div class="hero-top">
+        <span>Total Uang Saku Bulanan</span>
+        <strong>Rp {{ "{:,.0f}".format(total_anggaran).replace(',', '.') }}</strong>
+    </div>
+    <div class="hero-label">Sisa Batas Belanja Hari Ini</div>
+    <div class="hero-amount">Rp {{ "{:,.0f}".format(sisa_limit_hari_ini).replace(',', '.') }}</div>
+    <div class="hero-bottom">
+        <span>Terpakai hari ini: <strong>Rp {{ "{:,.0f}".format(total_hari_ini).replace(',', '.') }}</strong> / Rp {{ "{:,.0f}".format(limit_harian).replace(',', '.') }}</span>
+        <span class="status-badge {{ status_class }}">Status: {{ status_warna }}</span>
+    </div>
+    <div class="hero-bar">
+        <div class="hero-bar-fill" style="width: {{ persen_harian }}%;"></div>
+    </div>
+</div>
+
+<!-- Aksi Cepat (4 Tombol sesuai Prototype) -->
+<h2 class="section-title">Aksi Cepat</h2>
+<div class="quick-grid">
+    <a href="{{ url_for('catat', tab='scan') }}" class="quick-card primary">
+        <div class="quick-icon">📷</div>
+        <strong>Scan Struk</strong>
+        <span>OCR Otomatis</span>
+    </a>
+    <a href="{{ url_for('catat', tab='manual') }}" class="quick-card">
+        <div class="quick-icon">✏️</div>
+        <strong>Input Manual</strong>
+        <span>Catat Kilat</span>
+    </a>
+    <a href="{{ url_for('anggaran') }}" class="quick-card">
+        <div class="quick-icon">📊</div>
+        <strong>Kategori</strong>
+        <span>Kontrol Anggaran</span>
+    </a>
+    <a href="{{ url_for('laporan') }}" class="quick-card">
+        <div class="quick-icon">📈</div>
+        <strong>Lihat Laporan</strong>
+        <span>Analisis Bulanan</span>
+    </a>
+</div>
+
+<!-- Transaksi Terbaru -->
+<div class="card">
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px;">
+        <h2 class="section-title" style="margin: 0;">Transaksi Terbaru</h2>
+        <a href="{{ url_for('catat') }}" style="font-size: 13px; color: var(--primary); font-weight: 700; text-decoration: none;">+ Tambah Baru</a>
+    </div>
+
+    {% if transaksi_list %}
+    <div class="table-wrap">
+        <table>
+            <thead>
+                <tr>
+                    <th>Tanggal</th>
+                    <th>Toko / Keterangan</th>
+                    <th>Kategori</th>
+                    <th>Metode &amp; Sumber</th>
+                    <th class="num">Nominal</th>
+                    <th class="num">Aksi</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for t in transaksi_list %}
+                <tr>
+                    <td>{{ t.tanggal }}</td>
+                    <td>
+                        <strong>{{ t.nama_toko or 'Pengeluaran Umum' }}</strong>
+                        {% if t.catatan %}<br><span style="font-size: 12px; color: var(--muted);">{{ t.catatan }}</span>{% endif %}
+                        {% if t.teks_ocr %}<br><span style="font-size: 11px; color: var(--primary);">Struk OCR: {{ t.teks_ocr }}</span>{% endif %}
+                    </td>
+                    <td><span class="pill">{{ t.nama_kategori }}</span></td>
+                    <td>
+                        <span class="pill pill-gray">{{ t.metode }}</span>
+                        <span class="pill pill-gray">{{ t.sumber_input }}</span>
+                    </td>
+                    <td class="num" style="font-weight: 700; color: #e03131;">-Rp {{ "{:,.0f}".format(t.nominal).replace(',', '.') }}</td>
+                    <td class="num">
+                        <form action="{{ url_for('hapus_transaksi', id_transaksi=t.id_transaksi) }}" method="POST" onsubmit="return confirm('Hapus transaksi ini?');">
+                            <button type="submit" class="btn-danger">Hapus</button>
+                        </form>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+    <p style="text-align: center; color: var(--muted); padding: 24px 0;">Belum ada transaksi tercatat bulan ini.</p>
+    {% endif %}
+</div>
+{% endblock %}

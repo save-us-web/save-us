@@ -1,0 +1,79 @@
+{% extends "base.html" %}
+{% block title %}Laporan Keuangan — SAVE-US{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <span class="page-date">Evaluasi Pengeluaran Bulanan</span>
+        <h1 class="page-title">Laporan Keuangan {{ user_nama }}</h1>
+    </div>
+    <form method="GET" action="{{ url_for('laporan') }}" style="display: flex; gap: 8px;">
+        <select name="bulan" onchange="this.form.submit()" style="padding: 9px 14px; border-radius: 10px; border: 1px solid #cbd5e1; font-weight: 600;">
+            {% for b_num, b_nama in daftar_bulan %}
+            <option value="{{ b_num }}" {% if b_num == bulan_pilih %}selected{% endif %}>{{ b_nama }} {{ tahun_pilih }}</option>
+            {% endfor %}
+        </select>
+    </form>
+</div>
+
+<!-- Total Pengeluaran & Grafik Donat Kategori -->
+<div class="card">
+    <div style="text-align: center; margin-bottom: 12px;">
+        <span style="font-size: 13px; color: var(--muted);">Total Pengeluaran Bulan Ini</span>
+        <div style="font-size: 32px; font-weight: 800; color: var(--text);">Rp {{ "{:,.0f}".format(total_bulan).replace(',', '.') }}</div>
+    </div>
+
+    {% if kategori_chart %}
+    <div class="donut-wrap">
+        <div class="donut" style="background: conic-gradient({{ conic_css }});">
+            <div class="donut-hole">
+                <strong>Rp {{ "{:,.0f}".format(total_bulan).replace(',', '.') }}</strong>
+                <span>Total</span>
+            </div>
+        </div>
+        <ul class="legend-list">
+            {% for item in kategori_chart %}
+            <li>
+                <span><i class="dot" style="background: {{ item.color }};"></i>{{ item.nama_kategori }}</span>
+                <strong>{{ item.persen }}% (Rp {{ "{:,.0f}".format(item.total).replace(',', '.') }})</strong>
+            </li>
+            {% endfor %}
+        </ul>
+    </div>
+    {% else %}
+    <p style="text-align: center; color: var(--muted); padding: 24px 0;">Belum ada data pengeluaran pada bulan yang dipilih.</p>
+    {% endif %}
+</div>
+
+<!-- Rekomendasi Hemat AI -->
+<div class="ai-card">
+    <div class="ai-badge">AI</div>
+    <div>
+        <strong style="font-size: 15px; color: var(--primary-dark);">Rekomendasi Hemat AI</strong>
+        <p style="font-size: 13px; color: var(--text); margin-top: 4px;">{{ rekomendasi_ai }}</p>
+    </div>
+</div>
+
+<!-- Ringkasan Bulanan -->
+<h2 class="section-title">Ringkasan Bulanan</h2>
+<div class="grid-2">
+    <div class="stat-box">
+        <span>Rata-rata Pengeluaran / Hari</span>
+        <strong>Rp {{ "{:,.0f}".format(rata_harian).replace(',', '.') }}</strong>
+    </div>
+    <div class="stat-box">
+        <span>Hari Paling Hemat</span>
+        <strong>Rp {{ "{:,.0f}".format(hari_terhemat).replace(',', '.') }}</strong>
+    </div>
+</div>
+
+<!-- Ekspor Data -->
+<div class="card" style="margin-top: 20px;">
+    <h2 class="section-title">Ekspor Data Laporan</h2>
+    <p style="font-size: 13px; color: var(--muted); margin-bottom: 14px;">Unduh rekap transaksi bulan terpilih sebagai arsip evaluasi keuanganmu.</p>
+    <div style="display: flex; gap: 12px; flex-wrap: wrap;">
+        <a href="{{ url_for('ekspor_csv', bulan=bulan_pilih, tahun=tahun_pilih) }}" class="btn-outline">⬇ Unduh Excel / CSV</a>
+        <button type="button" onclick="window.print()" class="btn-outline">🖨️ Cetak / Simpan PDF</button>
+    </div>
+</div>
+{% endblock %}
